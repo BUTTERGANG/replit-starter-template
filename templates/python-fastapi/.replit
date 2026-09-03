@@ -1,0 +1,65 @@
+"""
+Replit App Configuration
+
+Development environment config (workflows, nix deps, ports).
+Environment-level config (env vars, deployment, git) in replit.toml.
+"""
+
+modules = ["python-3.12", "web"]
+
+[nix]
+channel = "stable-25_05"
+packages = ["libxcrypt", "gcc-unwrapped"]
+
+[agent]
+expertMode = true
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "serial"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Setup dependencies"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Setup dependencies"
+author = "agent"
+
+[[workflows.workflow.metadata]]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash scripts/boot.sh"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[[workflows.workflow.metadata]]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "uv sync && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+waitForPort = 5000
+
+[[workflows.workflow]]
+name = "Setup Database"
+author = "agent"
+
+[[workflows.workflow.metadata]]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash scripts/setup-db.sh"

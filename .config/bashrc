@@ -1,0 +1,12 @@
+# ── Replicated from replit.toml [env] block ──
+# This file is sourced by Nix's replit-bashrc for interactive shells.
+# It's the fallback when the .replit env rebuild pipeline doesn't fire.
+
+export CLAUDE_CONFIG_DIR="${HOME}/workspace/.local/state/claude"
+export HERMES_CONFIG_DIR="${HOME}/workspace/.local/state/hermes"
+export PATH="${HOME}/workspace/.local/bin:${HOME}/workspace/node_modules/.bin:${PATH}"
+
+# Convenience aliases
+alias claude-resume='claude'
+alias cr='claude'
+alias hermes-resume='hermes'
