@@ -1,22 +1,21 @@
 # Replit Starter Template
 
-**Reference repo for AI agents setting up Replit projects.**
+**Replit-specific companion to the [AGENT-PLAYBOOK](https://github.com/BUTTERGANG/AGENT-PLAYBOOK).**
 
 When you import a project into Replit, tell the agent to reference this repo
-for the standard BU-TTERGANG setup. The agent reads the configs, scripts, and
-patterns here and applies them to whatever project you just imported.
+for the platform setup and the AGENT-PLAYBOOK for the build framework.
 
-Covers the friction points hit across Earl's Auction House, the shoe price
-tracker, and Thrift Lens — Claude Code/Hermes persistence, port binding,
-Neon DB, CORS, cross-app proxy, and design DNA.
+| What | Where |
+|---|---|
+| Replit config files, scripts, port mapping, CORS | **This repo** |
+| 5-phase build checklist, auth, scraping, deployment patterns | [AGENT-PLAYBOOK](https://github.com/BUTTERGANG/AGENT-PLAYBOOK) |
+| Lessons log — 30+ quick fixes, 20+ ADRs from real projects | AGENT-PLAYBOOK Phase 5 |
 
 ## Quick start for agents
 
-If you're an AI agent setting up a Replit project, read this file first:
+➡️ **[REPLIT-AGENT-REFERENCE.md](./REPLIT-AGENT-REFERENCE.md)** — condensed Replit commands and patterns, one-page reference
 
-➡️ **[REPLIT-AGENT-REFERENCE.md](./REPLIT-AGENT-REFERENCE.md)** — condensed commands and patterns, one-page reference
-
-Then read **[AGENTS.md](./AGENTS.md)** for the architectural rationale.
+➡️ **[AGENT-PLAYBOOK](https://github.com/BUTTERGANG/AGENT-PLAYBOOK)** — full build framework, lessons log, architecture decisions
 
 ## What it includes
 

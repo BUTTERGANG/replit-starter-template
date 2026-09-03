@@ -20,6 +20,9 @@ node_modules/
 # Environment (Replit uses Secrets, not .env)
 .env
 
+# Replit auto-generated files
+generated-icon.png
+
 # Build artifacts
 dist/
 .next/

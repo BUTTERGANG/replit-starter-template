@@ -1,29 +1,60 @@
 """Replit Starter — FastAPI application shell.
 
 Port from $PORT, CORS for Replit domains, dark mode by default.
+Includes env var discipline from AGENT-PLAYBOOK lessons.
 """
 
 import os
+import sys
+import warnings
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 
-app = FastAPI(title="My Replit App", version="0.1.0")
+# ── Env var discipline (required vars fail hard, optional degrade) ──
 
-# ── Read port from environment ──
+# Required
 PORT = int(os.environ.get("PORT", 5000))
+DATABASE_URL = os.environ.get("APP_DATABASE_URL") or os.environ.get("DATABASE_URL")
+if not DATABASE_URL:
+    print("FATAL: APP_DATABASE_URL (or DATABASE_URL) is required", file=sys.stderr)
+    sys.exit(1)
+
+# Required in production — warn if missing
+SITE_URL = os.environ.get("SITE_URL", "")
+if not SITE_URL and os.environ.get("NODE_ENV") == "production":
+    warnings.warn("SITE_URL is unset in production — links will be broken")
+
+# Secret validation helper
+def validate_secret(key: str, value: str | None, prefix: str | None = None) -> str | None:
+    """Validate a secret: strip whitespace, check prefix, return cleaned value or None."""
+    if not value:
+        return None
+    cleaned = value.strip()
+    if prefix and not cleaned.startswith(prefix):
+        warnings.warn(f"Secret {key} does not start with expected prefix '{prefix}...'")
+    return cleaned
+
+# Optional — validate shape if present
+STRIPE_SECRET_KEY = validate_secret("STRIPE_SECRET_KEY", os.environ.get("STRIPE_SECRET_KEY"), "sk_")
+STRIPE_WEBHOOK_SECRET = validate_secret("STRIPE_WEBHOOK_SECRET", os.environ.get("STRIPE_WEBHOOK_SECRET"), "whsec_")
+AGENTMAIL_API_KEY = os.environ.get("AGENTMAIL_API_KEY", "")
+PROXY_API_URL = os.environ.get("PROXY_API_URL", "")
+PROXY_API_TOKEN = os.environ.get("PROXY_API_TOKEN", "")
+
+# ── CORS (use endsWith, not includes, to prevent CORS bypass) ──
 REPLIT_DOMAIN = os.environ.get("REPLIT_DEV_DOMAIN", "")
 
-# ── Allow Replit preview and deploy domains ──
 ALLOWED_ORIGINS = [
-    f"https://{REPLIT_DOMAIN}" if REPLIT_DOMAIN else "",
     "https://*.replit.dev",
     "https://*.replit.app",
     "https://*.user.repl.co",
     "http://127.0.0.1",
     "http://localhost",
 ]
+if REPLIT_DOMAIN:
+    ALLOWED_ORIGINS.insert(0, f"https://{REPLIT_DOMAIN}")
 
 from fastapi.middleware.cors import CORSMiddleware
 

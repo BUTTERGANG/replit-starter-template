@@ -1,7 +1,28 @@
 # Replit Agent Reference — quick commands & patterns
 
 Condensed reference for when an agent inside a Replit project needs to wire up
-the standard setup. Read this file top-to-bottom, then apply what's relevant.
+the standard platform setup. Read this file top-to-bottom, then apply what's
+relevant.
+
+---
+
+## Relationship to AGENT-PLAYBOOK
+
+This repo is the **Replit-specific companion** to the
+[AGENT-PLAYBOOK](https://github.com/BUTTERGANG/AGENT-PLAYBOOK).
+
+| What | Where |
+|---|---|
+| Replit config files, scripts, templates | **This repo** (replit-starter-template) |
+| Full lessons log (30+ quick fixes, 20+ ADRs) | AGENT-PLAYBOOK Phase 5 |
+| 5-phase build checklist | AGENT-PLAYBOOK Phase 1–5 |
+| Auth, scraping, multi-agent patterns | AGENT-PLAYBOOK reference sections |
+
+**Before starting any new Replit project, read the AGENT-PLAYBOOK Phase 5
+Lessons Log** — it has real fixes for deployment, database, CORS, scraping,
+and auth failures that hit every project at some point.
+
+---
 
 ## 1. Claude Code + Hermes persistence
 
@@ -29,7 +50,6 @@ export PATH="${HOME}/workspace/.local/bin:${HOME}/workspace/node_modules/.bin:${
 ```bash
 curl -sL https://claude.ai/install.sh | bash
 curl -fsSL https://hermes-agent.sh/install.sh | bash
-# Symlinks land in workspace/.local/bin/ — already on PATH via layers A+B
 ```
 
 **Workflow for `.replit`** — run boot.sh as the first task:
@@ -41,6 +61,8 @@ author = "agent"
 task = "shell.exec"
 args = "bash scripts/boot.sh"
 ```
+
+---
 
 ## 2. Port binding
 
@@ -58,9 +80,23 @@ const PORT = process.env.PORT || 5000;
 
 Bind to `0.0.0.0` so Replit preview can reach it.
 
-## 3. CORS (allow Replit domains)
+**⚠️ Preview port 5000 is THE preview port.** Replit's web preview pane only
+shows traffic on port 5000. Your app can run on another port, but the preview
+won't show it. Map your app's port to the preview via `[[ports]]` in `.replit`:
+```toml
+[[ports]]
+localPort = 5000
+externalPort = 80
+```
+
+---
+
+## 3. CORS — allow Replit domains
 
 Let through `*.replit.dev`, `*.replit.app`, `*.user.repl.co`, plus localhost.
+
+**Use `endsWith` (not `includes`) to prevent CORS bypass** via fake subdomains
+like `evil.com?replit.dev` (pattern from WeddingOS / WEDDINGTIMELINE):
 
 Python (FastAPI):
 ```python
@@ -75,49 +111,57 @@ ALLOWED_ORIGINS = [
 app.add_middleware(CORSMiddleware, allow_origins=[o for o in ALLOWED_ORIGINS if o], ...)
 ```
 
-## 4. Neon DB
+---
 
-- Set `DATABASE_URL` in Replit Secrets (production branch)
-- Optionally `DATABASE_URL_DEV` for dev branch
-- `scripts/setup-db.sh` tests connection and creates `app_config` table
-- Never write schema changes directly to production — test on dev first
+## 4. Lockfile registry rewrite (critical for Node.js)
 
-## 5. Cross-app proxy pattern
+**Problem:** When importing a Replit-origin repo, `pnpm-lock.yaml` or
+`package-lock.json` has `package-firewall.replit.local` URLs. These fail
+with `EAI_AGAIN` on any machine outside Replit.
 
-Every BU-TTERGANG app reads these from Secrets:
-- `PROXY_API_URL` — shared proxy endpoint
-- `PROXY_API_TOKEN` — shared auth token
+**Fix:** Rewrite before running `npm ci` / `pnpm install`:
+```bash
+# npm
+sed -i 's|package-firewall.replit.local|registry.npmjs.org|g' package-lock.json
 
-Python client (`app/proxy.py`):
-```python
-import os, httpx
-PROXY_API_URL = os.environ.get("PROXY_API_URL", "")
-PROXY_API_TOKEN = os.environ.get("PROXY_API_TOKEN", "")
-
-class ProxyClient:
-    def __init__(self):
-        self._client = httpx.AsyncClient(
-            base_url=PROXY_API_URL,
-            headers={"Authorization": f"Bearer {PROXY_API_TOKEN}"},
-        )
-    async def get(self, path): ...
-    async def post(self, path): ...
+# pnpm
+sed -i 's|package-firewall.replit.local|registry.npmjs.org|g' pnpm-lock.yaml
 ```
 
-## 6. Design DNA defaults
+This is a **one-time fix** per lockfile — commit the rewritten lockfile.
+If you re-import from Replit, the URLs come back and you need to re-rewrite.
 
-Do not strip these from any app:
+---
 
-```css
-:root { color-scheme: dark; }
-/* Dark bg, light text, accent colors, WCAG AA+ contrast */
+## 5. SITE_URL in production deployments
+
+**Problem:** Env vars set in `.replit`'s `[deployment]` section do NOT actually
+reach the production build. The `[deployment.run]` command runs in a clean
+environment. So `SITE_URL` or `PORT` set there can be silently absent in prod,
+causing live Stripe sessions to redirect buyers to a dev URL.
+
+**Fix:** Set production env vars in `artifact.toml` or pass them explicitly in
+the deploy command. As a safety net, warn at boot when `NODE_ENV=production`
+and a required URL var is unset:
+```js
+if (process.env.NODE_ENV === 'production' && !process.env.SITE_URL) {
+  console.warn('WARNING: SITE_URL is unset in production — links will be broken');
+}
 ```
 
-- **Micro-animations** gated behind `@media (prefers-reduced-motion: no-preference)`
-- **Container queries** for component-level responsive layout
-- **Fluid type** via `clamp(1rem, 2.5vw, 1.8rem)`
-- **Scroll-triggered reveals** via IntersectionObserver
-- **Focus rings** via `:focus-visible { outline: 2px solid accent; }`
+---
+
+## 6. Autoscale vs VM deployment
+
+| Target | `.replit` config | Use case |
+|---|---|---|
+| **Autoscale** | `[deployment]` with `build` + `run` + `deploymentTarget = "autoscale"` | Production apps, always up, auto-scaling |
+| **VM** | Just `run = "..."` at top level | Dev/experimental, persists filesystem |
+
+Autoscale is ephemeral — SQLite doesn't survive. Use Neon. VM preserves
+filesystem across restarts but not across region moves.
+
+---
 
 ## 7. `.replit` vs `replit.toml` split
 
@@ -126,7 +170,7 @@ Do not strip these from any app:
 | `.replit` | Workflow definitions, nix modules/packages, port mappings, agent config |
 | `replit.toml` | `[run]` command, `[env]` vars, `[deployment]` build/run, `[git]` ignore |
 
-This is the pattern from SALES-BOT, weightlifting-equipment, WeddingOS, etc.
+---
 
 ## 8. `replit.nix` (when you need system deps)
 
@@ -139,9 +183,63 @@ This is the pattern from SALES-BOT, weightlifting-equipment, WeddingOS, etc.
 }
 ```
 
-For Chromium, also run `python -m playwright install chromium --with-deps` in the build step.
+For Chromium, also run `python -m playwright install chromium --with-deps` in
+the build step.
+
+**Note:** When you use `modules` in `.replit` (e.g., `modules = ["python-3.12"]`),
+you don't need `replit.nix` for language runtimes. Use `replit.nix` only for
+system packages that pip/npm can't provide.
+
+---
+
+## 9. `.gitignore` defaults
+
+```gitignore
+# Python
+.venv/ __pycache__/ *.pyc
+# Node
+node_modules/
+# Persisted tools
+.local/ .replit-tools/
+# Database
+*.db *.sqlite3
+# Environment (Replit uses Secrets, not .env)
+.env
+# Replit auto-generated
+generated-icon.png
+# Build artifacts
+dist/ .next/ out/
+```
+
+---
+
+## 10. Design DNA defaults
+
+Do not strip these from any app:
+
+```css
+:root { color-scheme: dark; }
+```
+
+- **Micro-animations** gated behind `@media (prefers-reduced-motion: no-preference)`
+- **Container queries** for component-level responsive layout
+- **Fluid type** via `clamp(1rem, 2.5vw, 1.8rem)`
+- **Scroll-triggered reveals** via IntersectionObserver
+- **Focus rings** via `:focus-visible { outline: 2px solid accent; }`
+- **Icon governance:** Custom SVGs for visible UI surfaces, library icons only
+  for utilities (prevents the stock-template look)
+
+---
+
+## 11. Cross-app proxy pattern
+
+Every BU-TTERGANG app reads these from Secrets:
+- `PROXY_API_URL` — shared proxy endpoint
+- `PROXY_API_TOKEN` — shared auth token
+
+See `app/proxy.py` in the template for the full client class.
 
 ---
 
 **Reference repo:** https://github.com/BUTTERGANG/replit-starter-template
-**AGENTS.md** has full architectural rationale for each decision.
+**Full lessons & architecture decisions:** https://github.com/BUTTERGANG/AGENT-PLAYBOOK
