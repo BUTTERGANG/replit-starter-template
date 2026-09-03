@@ -1,8 +1,22 @@
 # Replit Starter Template
 
-**Stop re-solving the same setup problems on every new project.**
+**Reference repo for AI agents setting up Replit projects.**
 
-A shared template repo that every new Replit project imports from — bakes in all the friction points hit across Earl's Auction House, the shoe price tracker, and Thrift Lens.
+When you import a project into Replit, tell the agent to reference this repo
+for the standard BU-TTERGANG setup. The agent reads the configs, scripts, and
+patterns here and applies them to whatever project you just imported.
+
+Covers the friction points hit across Earl's Auction House, the shoe price
+tracker, and Thrift Lens — Claude Code/Hermes persistence, port binding,
+Neon DB, CORS, cross-app proxy, and design DNA.
+
+## Quick start for agents
+
+If you're an AI agent setting up a Replit project, read this file first:
+
+➡️ **[REPLIT-AGENT-REFERENCE.md](./REPLIT-AGENT-REFERENCE.md)** — condensed commands and patterns, one-page reference
+
+Then read **[AGENTS.md](./AGENTS.md)** for the architectural rationale.
 
 ## What it includes
 
