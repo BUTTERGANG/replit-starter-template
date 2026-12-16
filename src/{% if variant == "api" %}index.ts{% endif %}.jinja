@@ -1,0 +1,44 @@
+import { serve } from "@hono/node-server";
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import "dotenv/config";
+
+const app = new Hono();
+
+const PORT = Number(process.env.PORT) || 3000;
+const REPLIT_DOMAIN = process.env.REPLIT_DEV_DOMAIN || "";
+
+// ── CORS for Replit preview/deploy domains ──
+app.use(
+  "*",
+  cors({
+    origin: [
+      REPLIT_DOMAIN && `https://${REPLIT_DOMAIN}`,
+      /\.replit\.dev$/,
+      /\.replit\.app$/,
+      /\.user\.repl\.co$/,
+      "http://127.0.0.1",
+      "http://localhost",
+    ].filter(Boolean),
+  })
+);
+
+app.get("/", (c) =>
+  c.json({
+    name: "{{ project_name }}",
+    description: "{{ description }}",
+    status: "ok",
+  })
+);
+
+app.get("/health", (c) => c.json({ ok: true }));
+
+const server = serve({ fetch: app.fetch, port: PORT }, (info) => {
+  console.log(`listening on http://0.0.0.0:${info.port}`);
+});
+
+// graceful shutdown
+process.on("SIGINT", () => {
+  server.close();
+  process.exit(0);
+});

@@ -1,0 +1,40 @@
+# Copier template questions for BUTTERGANG/replit-starter-template
+# Docs: https://copier.readthedocs.io
+_min_copier_version: "9.0.0"
+
+# Repo-internal machinery that must NOT be copied into generated projects
+_exclude:
+  - ".git"
+  - "copier.yml"
+  - "scaffold.sh"
+  - "templates"
+  - "README.md"
+  - ".copier-answers.yml.jinja"
+
+_subdirectory: .
+_templates_suffix: .jinja
+
+# Questions
+project_name:
+  type: str
+  default: My Replit App
+  help: Human-readable project name
+
+project_slug:
+  type: str
+  default: "{{ project_name|lower|trim|replace(' ', '-')|replace('_', '-') }}"
+  help: Directory / package slug (lowercase, hyphenated)
+
+description:
+  type: str
+  default: A new BUTTERGANG project scaffolded from replit-starter-template
+  help: Short project description
+
+variant:
+  type: str
+  help: Which stack to scaffold
+  choices:
+    - web       # Vite + React + Tailwind + shadcn
+    - api       # Hono + Drizzle
+    - scraper   # Python 3.12 + uv + httpx + Playwright
+  default: web
