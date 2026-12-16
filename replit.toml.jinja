@@ -1,0 +1,47 @@
+# ────────────────────────────────────────────
+# {{ project_name }} — replit.toml
+# Env persistence + run/deploy config.
+# Apps bind to $PORT (Replit's dynamic port), never a hardcoded port.
+# ────────────────────────────────────────────
+
+[run]
+{% if variant == "web" %}
+args = ["npm", "run", "dev"]
+{% elif variant == "api" %}
+args = ["npm", "run", "start"]
+{% elif variant == "scraper" %}
+args = ["uv", "run", "python", "-m", "{{ project_slug }}"]
+{% endif %}
+
+[env]
+CLAUDE_CONFIG_DIR = "/home/runner/workspace/.local/state/claude"
+HERMES_CONFIG_DIR = "/home/runner/workspace/.local/state/hermes"
+{% if variant == "scraper" %}
+PATH = "/home/runner/workspace/.local/bin:/home/runner/workspace/.venv/bin:$PATH"
+{% else %}
+PATH = "/home/runner/workspace/.local/bin:/home/runner/workspace/node_modules/.bin:$PATH"
+{% endif %}
+
+[deployment]
+{% if variant == "web" %}
+build = ["npm", "run", "build"]
+run = ["npm", "run", "preview"]
+{% elif variant == "api" %}
+build = ["npm", "ci"]
+run = ["npm", "run", "start"]
+{% elif variant == "scraper" %}
+build = ["uv", "sync", "--frozen"]
+run = ["uv", "run", "python", "-m", "{{ project_slug }}"]
+{% endif %}
+
+[git]
+ignore = [
+    "node_modules/",
+    ".local/",
+    ".replit-tools/",
+    "*.db",
+    ".env",
+    "dist/",
+    "__pycache__/",
+    ".venv/",
+]

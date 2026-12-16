@@ -1,0 +1,52 @@
+# {{ project_name }}
+
+{{ description }}
+
+Scaffolded from [BUTTERGANG/replit-starter-template](https://github.com/BUTTERGANG/replit-starter-template) (`{{ variant }}` variant).
+
+## Stack
+
+{% if variant == "web" %}
+- **Vite + React 18 + TypeScript**
+- **Tailwind CSS** for styling
+- **shadcn/ui** components (`pnpm dlx shadcn@latest add <component>`)
+{% elif variant == "api" %}
+- **Hono** (TypeScript HTTP framework)
+- **Drizzle ORM** (Postgres via `@neondatabase/serverless` or `postgres`)
+{% elif variant == "scraper" %}
+- **Python 3.12 + uv** package manager
+- **httpx** for HTTP, **Playwright** for browser automation
+{% endif %}
+
+## Getting started
+
+{% if variant == "web" %}
+```bash
+pnpm install
+pnpm dev       # Vite dev server (binds $PORT)
+pnpm build     # production build to dist/
+```
+{% elif variant == "api" %}
+```bash
+pnpm install
+pnpm dev       # start dev server with watch
+pnpm start     # run src/index.ts
+```
+{% elif variant == "scraper" %}
+```bash
+uv sync                     # install deps from lockfile
+uv run playwright install chromium   # one-time browser install
+uv run python -m {{ project_slug }}  # run the scraper
+```
+{% endif %}
+
+## Replit setup
+
+1. Import this repo: **replit.com → Create Repl → Import from GitHub**
+2. Set Secrets in the Replit GUI:
+   - `DATABASE_URL` — Neon connection string (production branch)
+   - `PROXY_API_URL` / `PROXY_API_TOKEN` — shared proxy (optional)
+3. `bash scripts/boot.sh` — one-time per container wake (installs Claude Code + Hermes)
+{% if variant != "scraper" %}4. `bash scripts/setup-db.sh` — test DB connection{% endif %}
+
+The app binds to `$PORT` — Replit assigns it dynamically; never hardcode a port.

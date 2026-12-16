@@ -38,7 +38,27 @@ for the platform setup and the AGENT-PLAYBOOK for the build framework.
 
 ## Usage
 
-### 1. Scaffold a new project
+### 1. Scaffold a new project (Copier)
+
+```bash
+# interactive
+copier copy gh:BUTTERGANG/replit-starter-template myapp
+
+# non-interactive
+copier copy gh:BUTTERGANG/replit-starter-template myapp \
+  --data variant=web --data project_name="My App" --data project_slug=my-app \
+  --data description="My new app"
+```
+
+Questions asked: `project_name`, `project_slug` (derived from the name),
+`description`, and `variant` (`web` = Vite + React + Tailwind + shadcn,
+`api` = Hono + Drizzle, `scraper` = Python 3.12 + uv + httpx + Playwright).
+
+To pull template updates later: `copier update` inside the generated project.
+
+### Legacy scaffold script (deprecated)
+
+The old `scaffold.sh` flow still exists but is superseded by Copier:
 
 ```bash
 git clone https://github.com/BUTTERGANG/replit-starter-template.git

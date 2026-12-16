@@ -1,0 +1,63 @@
+"""
+Replit App Configuration — {{ project_name }} ({{ variant }} variant)
+
+Development environment config (workflows, nix deps, ports).
+"""
+
+modules = [{% if variant == "scraper" %}"python-3.12"{% else %}"nodejs-22", "web"{% endif %}]
+
+[nix]
+channel = "stable-25_05"
+
+[agent]
+expertMode = true
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "serial"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Setup dependencies"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Setup dependencies"
+author = "agent"
+
+[[workflows.workflow.metadata]]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "{% if variant == "scraper" %}uv sync{% else %}bash scripts/boot.sh{% endif %}"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[[workflows.workflow.metadata]]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "{% if variant == "scraper" %}uv run python -m {{ project_slug }}{% elif variant == "api" %}npm run start{% else %}npm run dev{% endif %}"
+waitForPort = 5000
+
+[[workflows.workflow]]
+name = "Setup Database"
+author = "agent"
+
+[[workflows.workflow.metadata]]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "bash scripts/setup-db.sh"
