@@ -10,3 +10,24 @@
 # - Bind to $PORT, never a hardcoded port.
 # - Secrets live in Replit Secrets, never in .env files committed to git.
 # - Dark mode is forced (color-scheme: dark); respect prefers-reduced-motion.
+
+# ────────────────────────────────────────────
+# Design rules (enforced by the design-gate CI job)
+# ────────────────────────────────────────────
+#
+# The design system lives in two files: DESIGN.md (decisions) and
+# src/theme.css (tokens). Everything else consumes tokens.
+#
+# - Tokens only: no raw hex colors, shadow values, or spacing px values
+#   outside theme.css. Reference var(--color-*), var(--shadow),
+#   var(--space-*) / the spacing scale.
+# - Fonts: no Inter, Roboto, or system-ui imports anywhere. Identity
+#   fonts come from --font-display / --font-body in theme.css.
+# - No purple/indigo/violet Tailwind classes or gradients (bg-indigo-500,
+#   from-violet-600, etc.). The palette lives in theme.css.
+# - No `transition-all` — transition specific properties only.
+# - No arbitrary px values in classNames ([12px], [24px]) — use the
+#   spacing/radius tokens instead.
+# - No identical shadow cards, stat tiles, eyebrow labels, arrows on
+#   every button, or fade-up on every section. See DESIGN.md "Never".
+

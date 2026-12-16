@@ -1,0 +1,55 @@
+// Design-review screenshots: phone + desktop, light + dark.
+// Run: pnpm shots  →  writes shots/*.png
+// Vite dev server must NOT be running already on 5173 (this starts its own).
+import { chromium } from "@playwright/test";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+
+const PORT = 5173;
+const BASE = `http://localhost:${PORT}`;
+const VIEWPORTS = [
+  { name: "phone", width: 390, height: 844 },
+  { name: "desktop", width: 1440, height: 900 },
+];
+const THEMES = ["light", "dark"];
+
+mkdirSync("shots", { recursive: true });
+
+// Boot the dev server, wait for it to answer, tear it down after.
+const server = spawn("npx", ["vite", "--port", String(PORT), "--strictPort"], {
+  stdio: "inherit",
+});
+try {
+  for (let i = 0; i < 60; i++) {
+    try {
+      await fetch(BASE);
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+
+  const browser = await chromium.launch();
+  for (const vp of VIEWPORTS) {
+    for (const theme of THEMES) {
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        colorScheme: theme,
+      });
+      const page = await context.newPage();
+      await page.addInitScript((t) => {
+        document.documentElement.setAttribute("data-theme", t);
+      }, theme);
+      await page.goto(BASE, { waitUntil: "networkidle" });
+      await page.screenshot({
+        path: `shots/${vp.name}-${theme}.png`,
+        fullPage: true,
+      });
+      console.log(`shots/${vp.name}-${theme}.png`);
+      await context.close();
+    }
+  }
+  await browser.close();
+} finally {
+  server.kill("SIGTERM");
+}

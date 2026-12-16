@@ -8,7 +8,6 @@ _exclude:
   - "copier.yml"
   - "scaffold.sh"
   - "templates"
-  - ".github"
   - "README.md"
   - ".copier-answers.yml.jinja"
 

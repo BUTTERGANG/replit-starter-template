@@ -1,0 +1,135 @@
+{% raw %}
+name: Seam tests
+
+# Reusable quality gate. Call it from a generated app:
+#
+#   jobs:
+#     seam-tests:
+#       uses: BUTTERGANG/replit-starter-template/.github/workflows/seam-tests.yml@main
+#       with:
+#         variant: web            # web | api
+#         services: "stripe"      # optional, comma-separated external services
+
+on:
+  workflow_call:
+    inputs:
+      variant:
+        description: "Which stack the calling app uses (web | api)"
+        required: true
+        type: string
+      services:
+        description: "Comma-separated external services to smoke test (optional)"
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  quality:
+    # Typecheck + lint — catches the seams between generated files drifting.
+    if: ${{ inputs.variant == 'web' || inputs.variant == 'api' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+
+  boot:
+    # Start the app briefly and confirm it actually boots — the most basic
+    # seam: "the generated scaffold still runs".
+    if: ${{ inputs.variant == 'web' || inputs.variant == 'api' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Boot and probe
+        run: |
+          pnpm dev &> boot.log &
+          for i in $(seq 1 30); do
+            sleep 1
+            if curl -sf http://localhost:3000/ > /dev/null; then
+              echo "App booted"; exit 0
+            fi
+          done
+          echo "::error::App did not respond on :3000 within 30s"; cat boot.log; exit 1
+
+  schema:
+    # Drizzle schema validation — catches a broken schema/migration seam
+    # before it reaches a running database.
+    if: ${{ inputs.variant == 'api' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npx drizzle-kit check
+
+  external:
+    # One smoke test per outside service. This is a STUB on purpose:
+    # each service gets a TODO hook where the real probe goes.
+    if: ${{ inputs.services != '' }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: ${{ fromJSON(format('["{0}"]', inputs.services)) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke test — ${{ matrix.service }}
+        run: |
+          echo "TODO: smoke test for service '${{ matrix.service }}'"
+          echo "Hook: add a real probe here (auth check, ping endpoint, dry-run call)."
+          echo "Keep it read-only and cheap — this runs on every push."
+          # TODO: replace with e.g.
+          #   curl -fsS -H "Authorization: Bearer ${{ secrets.SERVICE_TOKEN }}" https://api.example.com/health
+
+  e2e:
+    # One Playwright happy-path test: the app serves / and the main heading
+    # renders. If this breaks, the app's front door is broken.
+    if: ${{ inputs.variant == 'web' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run happy-path spec
+        run: |
+          mkdir -p e2e
+          cat > e2e/happy-path.spec.mjs <<'EOF'
+          import { test, expect } from "@playwright/test";
+          test("main heading renders", async ({ page }) => {
+            await page.goto("http://localhost:5173/");
+            await expect(page.getByRole("heading")).toBeVisible();
+          });
+          EOF
+          cat > playwright.config.mjs <<'EOF'
+          export default {
+            use: { baseURL: "http://localhost:5173" },
+            webServer: {
+              command: "pnpm dev",
+              url: "http://localhost:5173",
+              reuseExistingServer: true,
+              timeout: 60_000,
+            },
+          };
+          EOF
+          pnpm exec playwright test
+{% endraw %}
